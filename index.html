@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>ASCII Portrait Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: a large black "cinema" screen first, a short control strip beside it; stacks on phones */
+:root {
+  --bg: #eceef3; --surface: #ffffff; --fg: #191c25; --muted: #5d6475;
+  --line: #d4d8e1; --accent: #8a6508; --accent-fg: #ffffff;
+  --screen: #000000;
+  --display: "Space Grotesk", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0b0c10; --surface: #15171d; --fg: #eceef3; --muted: #9399a8;
+  --line: #262a34; --accent: #e8b64c; --accent-fg: #1a1406; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0b0c10; --surface: #15171d; --fg: #eceef3; --muted: #9399a8;
+  --line: #262a34; --accent: #e8b64c; --accent-fg: #1a1406; color-scheme: dark }
+
+body { background: var(--bg); color: var(--fg); font-family: var(--display);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 40px; }
+.wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 22px; }
+header h1 { font-size: clamp(1.6rem, 4vw, 2.4rem); margin: 0; letter-spacing: -0.02em; text-wrap: balance; }
+header p { margin: 6px 0 0; color: var(--muted); font-size: 0.95rem; max-width: 62ch; }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 22px; align-items: start; }
+@media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+
+.screen { position: relative; background: var(--screen); border-radius: 14px; padding: 20px; display: grid; place-items: center;
+  box-shadow: 0 30px 80px -30px rgba(0,0,0,.6); min-height: 240px; }
+.screen:fullscreen { border-radius: 0; padding: 0; }
+#cv { display: block; max-width: 100%; cursor: pointer; }
+.meta { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-family: var(--mono); font-size: 0.76rem; color: var(--muted); margin-top: 8px; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: grid; gap: 18px; }
+.drop { border: 1.5px dashed var(--line); border-radius: 10px; padding: 16px 12px; text-align: center; cursor: pointer; color: var(--muted); font-size: 0.86rem; }
+.drop strong { display: block; color: var(--fg); font-size: 1rem; margin-bottom: 4px; }
+.drop.over, .drop:hover { border-color: var(--accent); }
+.drop:focus-visible { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 2px; }
+.lbl { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); display: flex; justify-content: space-between; }
+.lbl output { font-family: var(--mono); color: var(--fg); }
+.field { display: grid; gap: 8px; }
+.intros { display: grid; gap: 8px; }
+.intro { text-align: left; font: inherit; color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 12px; cursor: pointer; display: grid; gap: 2px; }
+.intro b { font-size: 0.95rem; }
+.intro span { font-size: 0.8rem; color: var(--muted); }
+.intro[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { font: 500 0.82rem var(--display); padding: 6px 12px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg); }
+.chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+details summary { cursor: pointer; font-size: 0.85rem; color: var(--muted); }
+details .field { margin-top: 12px; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.btn { font: 600 0.88rem var(--display); padding: 10px 12px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg); }
+.btn.primary { grid-column: 1 / -1; background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.btn:focus-visible, .intro:focus-visible, .chips button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button:disabled, input:disabled { opacity: .5; cursor: default; }
+.status { font-size: 0.82rem; color: var(--muted); min-height: 1.2em; margin: 0; }
+.saveimg { display: grid; gap: 8px; }
+.saveimg img { border-radius: 8px; width: 100%; }
+.saveimg p { margin: 0; font-size: 0.85rem; color: var(--muted); }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>ASCII Portrait Studio</h1>
+    <p>Add a photo, pick an intro, and watch it come out of the dark. Your photo never leaves this browser.</p>
+  </header>
+
+  <div class="grid">
+    <div>
+      <div class="screen" id="screen"><canvas id="cv" role="img" aria-label="ASCII portrait"></canvas></div>
+      <div class="meta"><span id="source">Sample heart. Add your photo to replace it.</span><span>Click the picture to play again</span></div>
+      <div class="saveimg" id="saveimg" hidden>
+        <p>Right-click (or long-press on a phone) the image to save it.</p>
+        <img id="outImg" alt="Finished ASCII portrait">
+      </div>
+      <div class="saveimg" id="savevid" hidden>
+        <p>Right-click (or long-press on a phone) the video and choose Save video.</p>
+        <video id="outVid" controls playsinline></video>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a photo">
+        <strong>Choose a photo</strong>
+        or drop one here, or paste it
+        <input type="file" id="file" accept="image/*" hidden>
+      </div>
+
+      <div class="field">
+        <span class="lbl" id="introLbl">Intro (try each)</span>
+        <div class="intros" id="intros" role="group" aria-labelledby="introLbl">
+          <button class="intro" type="button" data-v="spark" aria-pressed="true"><b>Spark</b><span>A point of light flares, then a ring of light burns the portrait in.</span></button>
+          <button class="intro" type="button" data-v="develop" aria-pressed="false"><b>Darkroom</b><span>A warm light leak sweeps across and the photo develops, brightest parts first.</span></button>
+          <button class="intro" type="button" data-v="stardust" aria-pressed="false"><b>Stardust</b><span>Drifting specks of light flash and fly together into the portrait.</span></button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="lbl" id="schemeLbl">Colour</span>
+        <div class="chips" id="scheme" role="group" aria-labelledby="schemeLbl">
+          <button type="button" data-v="photo" aria-pressed="true">Photo colours</button>
+          <button type="button" data-v="gold" aria-pressed="false">Gold</button>
+          <button type="button" data-v="moon" aria-pressed="false">Moonlight</button>
+        </div>
+      </div>
+
+      <details>
+        <summary>Fine-tune the picture</summary>
+        <div class="field"><label class="lbl" for="width">Detail <output id="widthOut">160</output></label><input type="range" id="width" min="60" max="240" value="160"></div>
+        <div class="field"><label class="lbl" for="contrast">Contrast <output id="contrastOut">1.0</output></label><input type="range" id="contrast" min="0.5" max="2.5" step="0.1" value="1.0"></div>
+        <div class="field"><label class="lbl" for="bright">Brightness <output id="brightOut">0</output></label><input type="range" id="bright" min="-100" max="100" value="0"></div>
+      </details>
+
+      <div class="actions">
+        <button class="btn primary" id="play" type="button">Play</button>
+        <button class="btn" id="full" type="button">Full screen</button>
+        <button class="btn" id="save" type="button">Save image</button>
+        <button class="btn primary" id="video" type="button">Download video</button>
+      </div>
+      <p class="status" id="status" role="status"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+const RAMP = " .,:;i1tfLCG08@"; // short ramp in steady brightness order: cleaner than a long noisy one
+const NOISE = "!<>-_/[]{}=+*^?#%@$&01";
+const $ = id => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d"), screenEl = $("screen"), status = $("status");
+const bloomA = document.createElement("canvas"), bloomB = document.createElement("canvas");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const opt = { intro: "spark", scheme: "photo" };
+const DUR = { spark: 4.4, develop: 5.4, stardust: 5.0 };
+
+let img = null, cells = [], cols = 0, rows = 0, W = 0, H = 0, cellW = 6, cellH = 12, dpr = 1;
+let start = 0, raf = 0, done = false;
+
+const clamp = v => v < 0 ? 0 : v > 1 ? 1 : v;
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const easeInOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const noise = () => NOISE[(Math.random() * NOISE.length) | 0];
+
+function sampleImage() {
+  const c = document.createElement("canvas"); c.width = c.height = 400;
+  const g = c.getContext("2d");
+  g.fillStyle = "#000"; g.fillRect(0, 0, 400, 400);
+  const grad = g.createRadialGradient(150, 130, 10, 200, 210, 230);
+  grad.addColorStop(0, "#ffe0e8"); grad.addColorStop(0.35, "#ff3b6b"); grad.addColorStop(1, "#4a0019");
+  g.fillStyle = grad; g.beginPath();
+  g.moveTo(200, 350);
+  g.bezierCurveTo(40, 250, 20, 120, 110, 80); g.bezierCurveTo(160, 60, 195, 95, 200, 125);
+  g.bezierCurveTo(205, 95, 240, 60, 290, 80); g.bezierCurveTo(380, 120, 360, 250, 200, 350);
+  g.fill();
+  return c;
+}
+
+// Turn the photo into a list of visible characters, each with its brightness and colour.
+function sample() {
+  cols = +$("width").value;
+  const contrast = +$("contrast").value, bright = +$("bright").value;
+  const w = img.width || img.naturalWidth, h = img.height || img.naturalHeight;
+  rows = Math.max(1, Math.round(cols * (h / w) * 0.5));
+  // Shrink in halves so a big phone photo averages cleanly instead of getting grainy.
+  let src = img, sw = w, sh = h;
+  while (sw / 2 > cols * 2) {
+    const s = document.createElement("canvas"); s.width = sw = Math.round(sw / 2); s.height = sh = Math.round(sh / 2);
+    const sg = s.getContext("2d"); sg.imageSmoothingQuality = "high"; sg.drawImage(src, 0, 0, sw, sh); src = s;
+  }
+  const c = document.createElement("canvas"); c.width = cols; c.height = rows;
+  const g = c.getContext("2d", { willReadFrequently: true });
+  g.imageSmoothingQuality = "high"; g.drawImage(src, 0, 0, cols, rows);
+  const d = g.getImageData(0, 0, cols, rows).data, n = RAMP.length - 1, N = cols * rows;
+
+  // Brightness per cell, stretched to this photo's own darkest and brightest (ignoring the extreme 1%).
+  const Y = new Float32Array(N), hist = new Uint32Array(256);
+  for (let i = 0; i < N; i++) {
+    Y[i] = d[i*4+3] < 128 ? 0 : 0.299 * d[i*4] + 0.587 * d[i*4+1] + 0.114 * d[i*4+2];
+    hist[Y[i] | 0]++;
+  }
+  let lo = 0, hi = 255, acc = 0;
+  for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc > N * 0.01) { lo = v; break; } }
+  acc = 0;
+  for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc > N * 0.01) { hi = v; break; } }
+  const span = Math.max(1, hi - lo);
+  for (let i = 0; i < N; i++) Y[i] = clamp((Y[i] - lo) / span);
+
+  // Light sharpening so eyes, lips and outlines stay readable at character size.
+  const S = new Float32Array(N);
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    let sum = 0, k = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const xx = x + dx, yy = y + dy;
+      if (xx >= 0 && yy >= 0 && xx < cols && yy < rows) { sum += Y[yy * cols + xx]; k++; }
+    }
+    const i = y * cols + x; S[i] = Y[i] + 0.7 * (Y[i] - sum / k);
+  }
+
+  cells = [];
+  for (let i = 0; i < N; i++) {
+    const L = clamp((S[i] - 0.5) * contrast + 0.5 + bright / 255);
+    const ch = RAMP[Math.round(L * n)];
+    if (ch === " ") continue;
+    cells.push({ gx: i % cols, gy: (i / cols) | 0, ch, l: L, pr: d[i*4], pg: d[i*4+1], pb: d[i*4+2],
+                 seed: Math.random(), rx: Math.random(), ry: Math.random() });
+  }
+  paint();
+}
+
+function paint() { // final colour per character
+  for (const c of cells) {
+    const l = c.l;
+    if (opt.scheme === "photo") { // keep the photo's real hue, set to the character's brightness
+      const p = Math.max(8, 0.299 * c.pr + 0.587 * c.pg + 0.114 * c.pb), s = (50 + 205 * l) / p;
+      c.r = Math.min(255, c.pr * s); c.g = Math.min(255, c.pg * s); c.b = Math.min(255, c.pb * s);
+    }
+    else if (opt.scheme === "gold") { const k = 0.22 + 0.78 * l, w = Math.pow(l, 3) * 0.45; c.r = 255 * k + (255 - 255 * k) * w; c.g = 190 * k + (255 - 190 * k) * w; c.b = 80 * k + (255 - 80 * k) * w; }
+    else { const k = 0.2 + 0.8 * l, w = Math.pow(l, 3) * 0.5; c.r = 170 * k + (255 - 170 * k) * w; c.g = 200 * k + (255 - 200 * k) * w; c.b = 255 * k; }
+  }
+}
+
+function size() {
+  const fs = document.fullscreenElement === screenEl;
+  const pad = fs ? 0 : 40;
+  // Fit both ways: a tall photo shrinks to the visible window height instead of running off-screen.
+  const availW = Math.max(20, screenEl.clientWidth - pad), availH = fs ? screenEl.clientHeight : Math.max(200, window.innerHeight * 0.82 - pad);
+  cellW = Math.min(availW / cols, availH / (rows * 2)); cellH = cellW * 2;
+  W = cols * cellW; H = rows * cellH;
+  // Cap the pixel size (big full screens) and keep it even, which video encoders need.
+  dpr = Math.min(2, devicePixelRatio || 1, 2560 / Math.max(1, W));
+  cv.width = 2 * Math.max(1, Math.round(W * dpr / 2)); cv.height = 2 * Math.max(1, Math.round(H * dpr / 2));
+  cv.style.width = W + "px"; cv.style.height = H + "px";
+  bloomA.width = Math.max(1, cv.width / 4 | 0); bloomA.height = Math.max(1, cv.height / 4 | 0);
+  bloomB.width = Math.max(1, cv.width / 14 | 0); bloomB.height = Math.max(1, cv.height / 14 | 0);
+  const maxD = Math.hypot(W / 2, H / 2);
+  for (const c of cells) {
+    c.x = c.gx * cellW + cellW / 2; c.y = c.gy * cellH + cellH / 2;
+    c.dist = Math.hypot(c.x - W / 2, c.y - H / 2) / maxD;
+    c.sx = c.rx * W; c.sy = c.ry * H;
+  }
+}
+
+function glyph(c, ch, x, y, alpha, heat) {
+  if (alpha <= 0.01) return;
+  ctx.globalAlpha = alpha > 1 ? 1 : alpha;
+  ctx.fillStyle = heat > 0
+    ? `rgb(${c.r + (255 - c.r) * heat | 0},${c.g + (250 - c.g) * heat | 0},${c.b + (235 - c.b) * heat | 0})`
+    : `rgb(${c.r | 0},${c.g | 0},${c.b | 0})`;
+  ctx.fillText(ch, x, y);
+}
+
+function bloom(amount) { // soft glow: blurred copy of the frame added on top
+  if (amount <= 0.01) return;
+  const a = bloomA.getContext("2d"), b = bloomB.getContext("2d");
+  a.clearRect(0, 0, bloomA.width, bloomA.height); a.drawImage(cv, 0, 0, bloomA.width, bloomA.height);
+  b.clearRect(0, 0, bloomB.width, bloomB.height); b.drawImage(cv, 0, 0, bloomB.width, bloomB.height);
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = "lighter"; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+  ctx.globalAlpha = Math.min(1, amount * 0.7); ctx.drawImage(bloomA, 0, 0, cv.width, cv.height);
+  ctx.globalAlpha = Math.min(1, amount); ctx.drawImage(bloomB, 0, 0, cv.width, cv.height);
+  ctx.restore();
+}
+
+function flash(a, warm) {
+  if (a <= 0.01) return;
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+  ctx.fillStyle = warm ? `rgba(255,236,210,${a})` : `rgba(255,250,244,${a})`;
+  ctx.fillRect(0, 0, W, H);
+}
+
+function lightPoint(x, y, r, a) {
+  if (a <= 0.01 || r <= 0) return;
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(0.15, `rgba(255,240,215,${a * 0.8})`);
+  g.addColorStop(0.5, `rgba(255,190,120,${a * 0.18})`); g.addColorStop(1, "rgba(255,160,90,0)");
+  ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 1; ctx.fillStyle = g;
+  ctx.fillRect(x - r, y - r, r * 2, r * 2); ctx.globalCompositeOperation = "source-over";
+}
+
+// --- Intro 1: Spark ------------------------------------------------------
+function spark(T) {
+  const t0 = 1.5, maxD = Math.hypot(W / 2, H / 2);
+  const R = easeOut(clamp((T - t0) / 2.0)) * 1.08;
+  for (const c of cells) {
+    if (c.dist > R) continue;
+    const behind = R - c.dist;
+    const heat = clamp(1 - behind / 0.28);
+    glyph(c, heat > 0.75 && Math.random() < 0.5 ? noise() : c.ch, c.x, c.y, clamp(behind * 25), heat);
+  }
+  if (R > 0 && R < 1.05) { // the burning edge of the ring
+    const r = R * maxD, g = ctx.createRadialGradient(W/2, H/2, Math.max(0, r - 40), W/2, H/2, r + 12);
+    g.addColorStop(0, "rgba(255,200,140,0)"); g.addColorStop(0.75, `rgba(255,225,190,${0.35 * (1 - R)})`); g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = "source-over";
+  }
+  const grow = clamp(T / t0), flicker = 0.85 + Math.random() * 0.15;
+  if (T < t0 + 0.6) lightPoint(W / 2, H / 2, (6 + easeOut(grow) * Math.min(W, H) * 0.35) * (T > t0 ? 1 + (T - t0) * 3 : 1), (0.3 + grow * 0.7) * flicker * (T > t0 ? 1 - (T - t0) / 0.6 : 1));
+  const f = T >= t0 ? Math.exp(-(T - t0) * 3.2) : 0;
+  bloom(0.22 + f * 0.9 + (R < 1 ? 0.25 * (1 - R) * clamp(R * 5) : 0));
+  flash(f * 0.85, false);
+}
+
+// --- Intro 2: Darkroom ---------------------------------------------------
+function develop(T) {
+  for (const c of cells) {
+    const life = (T - (1.1 + (1 - c.l) * 2.6 + c.seed * 0.5)) / 1.1;
+    if (life <= 0) continue;
+    glyph(c, life < 0.35 && Math.random() < 0.5 ? noise() : c.ch, c.x, c.y, easeOut(clamp(life)), 0.55 * (1 - clamp(life * 1.4)));
+  }
+  const p = (T - 0.5) / 2.8; // light leak sweeping across
+  if (p > -0.4 && p < 1.4) {
+    const g = ctx.createLinearGradient(0, 0, W, H * 0.6), s = v => Math.min(1, Math.max(0, v));
+    g.addColorStop(s(p - 0.35), "rgba(255,120,40,0)"); g.addColorStop(s(p - 0.1), "rgba(255,120,50,0.22)");
+    g.addColorStop(s(p), "rgba(255,215,170,0.45)"); g.addColorStop(s(p + 0.12), "rgba(255,140,60,0.15)"); g.addColorStop(s(p + 0.35), "rgba(255,120,40,0)");
+    ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.sin(clamp((p + 0.4) / 1.8) * Math.PI); ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = "source-over";
+  }
+  const f = T > 0.7 ? Math.exp(-(T - 0.7) * 2.5) * clamp((T - 0.7) * 20) : 0;
+  bloom(0.22 + f * 0.5 + 0.2 * clamp(1 - Math.abs(p - 0.5)));
+  flash(f * 0.45, true);
+}
+
+// --- Intro 3: Stardust ---------------------------------------------------
+function stardust(T) {
+  const t0 = 1.6;
+  for (const c of cells) {
+    const s0 = t0 + c.dist * 0.7 + c.seed * 0.6, p = clamp((T - s0) / 1.5), e = easeInOut(p);
+    const driftX = Math.sin(T * 0.6 + c.seed * 9) * 10, driftY = Math.cos(T * 0.5 + c.seed * 7) * 10;
+    const sx = c.sx + driftX, sy = c.sy + driftY;
+    const dx = c.x - sx, dy = c.y - sy, len = Math.hypot(dx, dy) || 1;
+    const bend = Math.sin(Math.PI * e) * (c.seed - 0.5) * 0.5 * len;
+    const x = sx + dx * e - dy / len * bend, y = sy + dy * e + dx / len * bend;
+    if (p < 1) {
+      const twinkle = 0.45 + 0.55 * Math.sin(T * 3 + c.seed * 20) ** 2;
+      const fadeIn = clamp(T / 1.2) * (c.seed < 0.55 || p > 0 ? 1 : 0);
+      glyph(c, p > 0.8 ? noise() : "·", x, y, fadeIn * (p > 0 ? 1 : twinkle * (0.3 + c.l * 0.7)), p > 0 ? 0.85 : 0.6);
+    } else glyph(c, c.ch, c.x, c.y, 1, 0.8 * clamp(1 - (T - s0 - 1.5) / 0.7));
+  }
+  const f = T >= t0 ? Math.exp(-(T - t0) * 4) : 0;
+  if (T > t0 - 0.5 && T < t0 + 0.8) lightPoint(W / 2, H / 2, Math.min(W, H) * (0.1 + clamp((T - t0 + 0.5) / 1.3) * 0.7), Math.sin(clamp((T - t0 + 0.5) / 1.3) * Math.PI));
+  bloom(0.25 + f * 0.7);
+  flash(f * 0.5, false);
+}
+
+function drawFrame(T) {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+  ctx.font = `600 ${cellH * 0.8}px "IBM Plex Mono", Menlo, monospace`;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ({ spark, develop, stardust })[opt.intro](T);
+  ctx.globalAlpha = 1;
+}
+
+let recorder = null;
+
+function loop(now) {
+  const T = (now - start) / 1000, dur = DUR[opt.intro];
+  // While recording, hold the finished portrait for 2 seconds so the video doesn't end abruptly.
+  if (T >= dur + (recorder ? 2 : 0)) { done = true; drawFrame(99); if (recorder) recorder.stop(); return; }
+  drawFrame(T >= dur ? 99 : T);
+  raf = requestAnimationFrame(loop);
+}
+
+function play(force) {
+  if (recorder && force !== true) return; // don't restart mid-recording
+  cancelAnimationFrame(raf);
+  $("saveimg").hidden = true; $("savevid").hidden = true; done = false;
+  if (reduced && force !== true) { done = true; drawFrame(99); return; }
+  start = performance.now();
+  raf = requestAnimationFrame(loop);
+}
+
+function rebuild(andPlay) {
+  sample(); size();
+  $("saveimg").hidden = true; $("savevid").hidden = true;
+  status.textContent = cells.length ? "" : "No visible detail in that photo. Try another one, or raise Brightness.";
+  if (andPlay) play(); else { cancelAnimationFrame(raf); done = true; drawFrame(99); }
+}
+
+let loadId = 0, photoUrl = null, videoUrl = null;
+function loadFile(file) {
+  if (recorder) return; // never swap the photo mid-recording
+  if (!file || !file.type.startsWith("image/")) { status.textContent = "That file isn't an image. Try a JPG or PNG."; return; }
+  const id = ++loadId, url = URL.createObjectURL(file), im = new Image();
+  im.onload = () => {
+    if (id !== loadId) { URL.revokeObjectURL(url); return; } // a newer photo was picked meanwhile
+    if (!im.naturalWidth || !im.naturalHeight) { URL.revokeObjectURL(url); status.textContent = "Couldn't read that image's size. Try a JPG or PNG."; return; }
+    const prev = img;
+    img = im;
+    try { rebuild(true); }
+    catch (err) { console.error("Failed to convert photo", file.name, err); img = prev; rebuild(false); URL.revokeObjectURL(url); status.textContent = "Couldn't convert that image. Try another photo."; return; }
+    if (photoUrl) URL.revokeObjectURL(photoUrl);
+    photoUrl = url;
+    $("source").textContent = file.name || "Pasted photo";
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); if (id === loadId) status.textContent = "Couldn't open that image. Try another photo."; };
+  im.src = url;
+}
+
+const drop = $("drop"), fileIn = $("file");
+drop.addEventListener("click", () => { if (!recorder) fileIn.click(); });
+drop.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && !recorder) { e.preventDefault(); fileIn.click(); } });
+fileIn.addEventListener("change", () => { loadFile(fileIn.files[0]); fileIn.value = ""; }); // reset so the same file can be picked again
+["dragenter", "dragover"].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+document.addEventListener("drop", e => loadFile(e.dataTransfer.files[0]));
+document.addEventListener("paste", e => {
+  const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith("image/"));
+  if (item) loadFile(item.getAsFile());
+});
+
+$("intros").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || recorder) return;
+  opt.intro = b.dataset.v;
+  $("intros").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  play();
+});
+$("scheme").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || recorder) return;
+  opt.scheme = b.dataset.v;
+  $("scheme").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  paint(); if (done) drawFrame(99);
+});
+let sliderFrame = 0; // redraw at most once per frame while a slider is dragged
+[["width", v => v], ["contrast", v => (+v).toFixed(1)], ["bright", v => v]].forEach(([id, f]) => {
+  $(id).addEventListener("input", () => {
+    if (recorder) return;
+    $(id + "Out").textContent = f($(id).value);
+    cancelAnimationFrame(sliderFrame);
+    sliderFrame = requestAnimationFrame(() => rebuild(false));
+  });
+});
+$("play").addEventListener("click", play);
+cv.addEventListener("click", play);
+$("full").addEventListener("click", () => {
+  if (recorder) return;
+  if (!screenEl.requestFullscreen) { status.textContent = "Full screen isn't available here."; return; }
+  screenEl.requestFullscreen().catch(() => { status.textContent = "Full screen isn't available here."; });
+});
+document.addEventListener("fullscreenchange", () => {
+  if (recorder) return;
+  size();
+  if (document.fullscreenElement) play(); else if (done) drawFrame(99);
+});
+$("save").addEventListener("click", () => {
+  if (!done) { status.textContent = "Wait for the intro to finish, then save."; return; }
+  $("outImg").src = cv.toDataURL("image/png");
+  $("saveimg").hidden = false;
+  status.textContent = "Image ready below the picture.";
+});
+
+// Lock every control while recording, so nothing changes the canvas mid-video.
+function lockControls(on) {
+  document.querySelectorAll(".panel button, .panel input").forEach(el => { el.disabled = on; });
+  drop.setAttribute("aria-disabled", on);
+}
+
+$("video").addEventListener("click", () => {
+  if (recorder) return;
+  if (!cv.captureStream || !window.MediaRecorder) { status.textContent = "This browser can't record video. Try Chrome or Safari on a computer."; return; }
+  const type = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"].find(t => MediaRecorder.isTypeSupported(t));
+  if (!type) { status.textContent = "This browser can't record video. Try Chrome or Safari on a computer."; return; }
+  const ext = type.startsWith("video/mp4") ? "mp4" : "webm", chunks = [];
+  const btn = $("video");
+  let rec;
+  try {
+    rec = new MediaRecorder(cv.captureStream(60), { mimeType: type, videoBitsPerSecond: 12000000 });
+  } catch (err) { console.error("MediaRecorder failed to start", type, err); status.textContent = "Couldn't start recording: " + err.message; return; }
+  rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  rec.onerror = e => { console.error("Recording failed", e.error); status.textContent = "Recording failed: " + (e.error?.message || "unknown error"); };
+  rec.onstop = async () => {
+    recorder = null; lockControls(false); btn.textContent = "Download video";
+    const blob = new Blob(chunks, { type });
+    if (!blob.size) { status.textContent = "The recording came out empty. Please try again."; return; }
+    const inClaude = typeof window.claude?.use === "function";
+    let downloads = null;
+    if (inClaude) {
+      try { downloads = await window.claude.use("downloads"); }
+      catch (err) { console.error("Downloads capability unavailable", err); }
+    }
+    if (downloads) {
+      try { await downloads.save({ filename: "ascii-portrait." + ext, data: blob }); status.textContent = "Video saved."; return; }
+      catch (err) {
+        if (err.code === "declined") { status.textContent = "Download cancelled."; return; }
+        console.error("Video save failed", err);
+        status.textContent = "Couldn't save the video (" + (err.message || err.code) + "). It's shown below the picture instead.";
+      }
+    }
+    if (videoUrl) URL.revokeObjectURL(videoUrl);
+    videoUrl = URL.createObjectURL(blob);
+    $("outVid").src = videoUrl; // fallback: show the video so it can be saved by hand
+    $("savevid").hidden = false;
+    if (!inClaude) { // opened as a normal web page: download straight away
+      const a = document.createElement("a"); a.href = videoUrl; a.download = "ascii-portrait." + ext;
+      document.body.appendChild(a); a.click(); a.remove();
+      status.textContent = "Video downloaded. It's also shown below the picture.";
+    } else if (!downloads) status.textContent = "Video ready below the picture.";
+  };
+  btn.textContent = "Recording…"; lockControls(true);
+  status.textContent = "Recording the intro. Keep this tab open.";
+  drawFrame(0); // first recorded frame is the black opening, not the old finished portrait
+  recorder = rec;
+  rec.start();
+  play(true);
+});
+
+let resizeT = 0;
+window.addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (recorder) return; size(); if (done) drawFrame(99); }, 120); });
+
+img = sampleImage();
+sample(); size(); drawFrame(0);
+// Wait for the exact font weight the canvas draws with, so the first frames don't use a fallback font.
+document.fonts.load('600 12px "IBM Plex Mono"').catch(err => console.warn("Font didn't load; using a fallback font", err)).finally(() => { size(); play(); });
+</script>
+</body>
+</html>
